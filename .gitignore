@@ -1,0 +1,39 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+dist/
+build/
+.next/
+out/
+artifacts/
+cache/
+typechain-types/
+coverage/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Runtime / local state
+.ledger-pids.json
+services/agent/proofs/
+
+# Package lock files (keep root only)
+# Uncomment below if you want per-app locks committed:
+# apps/web/package-lock.json
+# landing/package-lock.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+*.swp
+*.swo
+
+# Vercel
+.vercel

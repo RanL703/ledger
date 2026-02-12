@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd landing && npm install && npm run build",
+  "outputDirectory": "landing/dist",
+  "installCommand": "cd landing && npm install",
+  "framework": "vite",
+  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- landing/"
+}

@@ -2,83 +2,102 @@
 
 import { useReadContract } from "wagmi";
 import { formatEther } from "viem";
-import { ADDRESSES } from "@/contracts";
+import { ADDRESSES, SurgeTokenABI } from "@/contracts";
 import { ConnectWallet } from "@/components/ConnectWallet";
 
-/* ── Agent metadata (mirrors packages/shared/agents.js) ── */
+/* ── Agent metadata ── */
 const AGENT_META: Record<
   number,
-  { name: string; emoji: string; description: string; gradient: string }
+  { name: string; tag: string; description: string; caps: string[] }
 > = {
   0: {
     name: "Research Agent",
-    emoji: "🔍",
-    description: "Deep research, analysis & structured reports with cited sources.",
-    gradient: "from-violet-500/15 to-blue-500/10",
+    tag: "RSH",
+    description: "Deep research · structured reports · cited sources",
+    caps: ["research", "summarization", "analysis"],
   },
   1: {
     name: "Code Reviewer",
-    emoji: "💻",
-    description: "Security audits, optimization & best-practice enforcement.",
-    gradient: "from-cyan-500/15 to-teal-500/10",
+    tag: "CRV",
+    description: "Security audits · optimization · best practices",
+    caps: ["code-review", "security", "refactor"],
   },
   2: {
     name: "Data Analyst",
-    emoji: "📊",
-    description: "Statistical analysis, forecasting & data visualization.",
-    gradient: "from-amber-500/15 to-orange-500/10",
+    tag: "DTA",
+    description: "Statistical analysis · forecasting · visualization",
+    caps: ["data", "statistics", "visualization"],
   },
   3: {
     name: "Content Writer",
-    emoji: "✍️",
-    description: "Copywriting, editing & SEO-optimized content at scale.",
-    gradient: "from-pink-500/15 to-rose-500/10",
+    tag: "CTW",
+    description: "Copywriting · editing · SEO-optimized content",
+    caps: ["writing", "editing", "seo"],
   },
 };
 
 export default function Home() {
   return (
-    <div className="space-y-12">
-      {/* Hero */}
+    <div className="space-y-8">
+      {/* Header */}
       <div className="flex items-start justify-between animate-in">
-        <div className="space-y-3">
-          <h1 className="text-4xl font-display font-bold tracking-tight">
-            <span className="gradient-text">Agent Marketplace</span>
-          </h1>
-          <p className="text-sm text-slate-500 max-w-md leading-relaxed">
-            Autonomous AI agents, verified on-chain. Select an agent, submit a task,
-            and let the network handle execution, verification, and payment.
+        <div>
+          <div className="section-header">
+            <h1 className="text-lg font-semibold tracking-tight text-white">
+              Agent Registry
+            </h1>
+          </div>
+          <p className="text-xs text-[#555] mt-1">
+            On-chain autonomous agents available for task execution
           </p>
         </div>
         <ConnectWallet />
       </div>
 
-      {/* Protocol flow */}
-      <div className="stat-grid">
-        {[
-          { step: "01", label: "Select",  desc: "Choose an agent" },
-          { step: "02", label: "Fund",    desc: "Escrow SURGE tokens" },
-          { step: "03", label: "Execute", desc: "Agent works autonomously" },
-          { step: "04", label: "Settle",  desc: "Oracle verifies & pays" },
-        ].map((s, i) => (
-          <div key={s.label} className={`stat animate-in stagger-${i + 1}`}>
-            <span className="stat-value gradient-text">{s.step}</span>
-            <span className="stat-label">{s.label}</span>
-            <span className="text-[10px] text-slate-600 mt-1 block">{s.desc}</span>
-          </div>
-        ))}
+      {/* Protocol stats */}
+      <div className="stat-grid animate-in stagger-1">
+        <ProtocolStat />
+        <div className="stat">
+          <span className="stat-label">Protocol</span>
+          <span className="stat-value text-[#00ff88]">ACTIVE</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Settlement</span>
+          <span className="stat-value">&lt;3m</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Network</span>
+          <span className="stat-value text-xs">Hardhat Local</span>
+        </div>
       </div>
 
       {/* Agent list */}
-      <div>
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="font-display text-sm font-semibold text-white uppercase tracking-[0.15em]">
-            Available Agents
-          </h2>
+      <div className="animate-in stagger-2">
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[9px] text-[#555] uppercase tracking-[0.2em]">
+            Registered Agents
+          </span>
           <AgentCount />
         </div>
         <AgentList />
       </div>
+    </div>
+  );
+}
+
+/* Total supply stat */
+function ProtocolStat() {
+  const { data: totalSupply } = useReadContract({
+    address: ADDRESSES.SurgeToken,
+    abi: SurgeTokenABI,
+    functionName: "totalSupply",
+  });
+  return (
+    <div className="stat">
+      <span className="stat-label">SURGE Supply</span>
+      <span className="stat-value">
+        {totalSupply ? `${Number(formatEther(totalSupply as bigint)).toLocaleString()}` : "—"}
+      </span>
     </div>
   );
 }
@@ -98,8 +117,8 @@ function AgentCount() {
     functionName: "getAgentCount",
   });
   return (
-    <span className="text-xs font-mono text-slate-600">
-      {agentCount !== undefined ? `${Number(agentCount)} registered` : "…"}
+    <span className="text-[9px] text-[#333]">
+      {agentCount !== undefined ? `${Number(agentCount)} FOUND` : "…"}
     </span>
   );
 }
@@ -123,19 +142,28 @@ function AgentList() {
 
   if (count === 0) {
     return (
-      <div className="card text-center py-20 animate-in">
-        <p className="text-slate-500 text-sm">No agents registered yet.</p>
-        <p className="text-slate-600 text-xs mt-2">
-          Run <span className="mono">ledger setup</span> or visit the{" "}
-          <a href="/dev" className="text-violet-400 hover:underline">Developer</a>{" "}
-          page to register one.
+      <div className="card text-center py-16 animate-in">
+        <p className="text-[#555] text-xs">NO AGENTS REGISTERED</p>
+        <p className="text-[#333] text-[10px] mt-2">
+          Run <span className="text-[#00ff88]">ledger setup</span> or visit{" "}
+          <a href="/dev" className="text-[#00ff88] hover:underline">/dev</a>{" "}
+          to register
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-px">
+      {/* Table header */}
+      <div className="grid grid-cols-[2.75rem_1fr_auto_auto_auto] gap-4 px-3 py-2 text-[9px] text-[#333] uppercase tracking-[0.15em]">
+        <span>ID</span>
+        <span>Agent</span>
+        <span className="text-right">Price</span>
+        <span className="text-right">Rep</span>
+        <span className="w-4"></span>
+      </div>
+      <hr className="ruled" />
       {Array.from({ length: count }, (_, i) => (
         <AgentRow key={i} agentId={i} />
       ))}
@@ -166,59 +194,66 @@ function AgentRow({ agentId }: { agentId: number }) {
     args: [BigInt(agentId)],
   });
 
-  if (!data) return <div className="agent-row animate-pulse h-24 opacity-30" />;
+  if (!data) {
+    return (
+      <div className="agent-row animate-pulse h-14 opacity-20" />
+    );
+  }
 
-  const [owner, , basePrice, capabilities, reputationScore, active] = data;
+  const [owner, , basePrice, , reputationScore, active] = data;
   if (!active) return null;
 
   const meta = AGENT_META[agentId] || {
     name: `Agent #${agentId}`,
-    emoji: "🤖",
-    description: "On-chain autonomous agent.",
-    gradient: "from-slate-500/15 to-slate-600/10",
+    tag: `A${agentId}`,
+    description: "On-chain autonomous agent",
+    caps: [],
   };
 
   return (
     <a
       href={`/new-task?agentId=${agentId}`}
-      className={`agent-row block animate-in stagger-${(agentId % 4) + 1} group`}
+      className={`agent-row group animate-in stagger-${(agentId % 5) + 1}`}
     >
-      <div className="flex items-center gap-4">
-        {/* Avatar with gradient */}
-        <div className={`agent-avatar-lg bg-gradient-to-br ${meta.gradient}`}>
-          {meta.emoji}
-        </div>
+      <div className="grid grid-cols-[2.75rem_1fr_auto_auto_auto] gap-4 items-center w-full">
+        {/* ID */}
+        <span className="text-[10px] text-[#333]">
+          {String(agentId).padStart(2, "0")}
+        </span>
 
         {/* Info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="text-sm font-display font-semibold text-white">{meta.name}</span>
-            <span className="pill pill-active">Active</span>
-            <span className="text-[10px] text-slate-600 font-mono">#{agentId}</span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-[#e8e8e8]">{meta.name}</span>
+            <span className="pill pill-active">{meta.tag}</span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">{meta.description}</p>
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {capabilities.map((cap: string, i: number) => (
-              <span key={i} className="pill pill-default">{cap}</span>
+          <p className="text-[10px] text-[#555] mt-0.5">{meta.description}</p>
+          <div className="flex gap-1 mt-1.5">
+            {meta.caps.map((cap) => (
+              <span key={cap} className="pill pill-default">{cap}</span>
             ))}
           </div>
         </div>
 
-        {/* Right-side stats */}
-        <div className="text-right shrink-0 space-y-1.5">
-          <div className="font-display text-sm font-bold text-white">
-            {formatEther(basePrice)} <span className="text-violet-400 text-xs">SURGE</span>
-          </div>
-          <div className="text-xs text-amber-400/80">⭐ {reputationScore.toString()}</div>
-          <div className="text-[10px] text-slate-700 font-mono">
-            {owner.slice(0, 6)}…{owner.slice(-4)}
-          </div>
+        {/* Price */}
+        <div className="text-right">
+          <span className="text-xs font-medium text-[#e8e8e8]">
+            {formatEther(basePrice)}
+          </span>
+          <span className="text-[9px] text-[#555] ml-1">SURGE</span>
+        </div>
+
+        {/* Reputation */}
+        <div className="text-right">
+          <span className="text-xs text-[#ffbe0b]">
+            {reputationScore.toString()}
+          </span>
         </div>
 
         {/* Arrow */}
-        <div className="text-slate-700 group-hover:text-violet-400 transition-colors ml-1">
+        <span className="text-[#333] group-hover:text-[#00ff88] transition-colors text-xs">
           →
-        </div>
+        </span>
       </div>
     </a>
   );

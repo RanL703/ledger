@@ -20,20 +20,22 @@ export function ConnectWallet() {
 
   if (isConnected && address) {
     return (
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3 text-xs">
         {balance !== undefined && (
-          <span className="text-xs font-display font-medium text-amber-400/80">
-            {parseFloat(formatEther(balance as bigint)).toFixed(1)} SURGE
+          <span className="text-[#00ff88]">
+            {parseFloat(formatEther(balance as bigint)).toFixed(1)}
+            <span className="text-[#555] ml-1">SURGE</span>
           </span>
         )}
-        <span className="text-xs font-mono text-violet-400 bg-violet-500/10 px-2.5 py-1.5 rounded-lg border border-violet-500/15">
+        <span className="text-[#555] border border-[#1a1a1a] px-2 py-1">
           {address.slice(0, 6)}…{address.slice(-4)}
         </span>
         <button
           onClick={() => disconnect()}
-          className="text-xs text-slate-600 hover:text-slate-300 transition-colors w-6 h-6 rounded-md hover:bg-white/[0.04] flex items-center justify-center"
+          className="text-[#333] hover:text-[#ff3333] transition-colors text-xs"
+          title="Disconnect"
         >
-          ×
+          [×]
         </button>
       </div>
     );
@@ -45,9 +47,9 @@ export function ConnectWallet() {
         <button
           key={connector.uid}
           onClick={() => connect({ connector })}
-          className="btn-sm btn-primary"
+          className="btn-primary btn-sm"
         >
-          Connect Wallet
+          Connect
         </button>
       ))}
     </div>

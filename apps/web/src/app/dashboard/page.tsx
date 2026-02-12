@@ -6,11 +6,8 @@ import { formatEther } from "viem";
 import { ADDRESSES, TaskManagerABI, AGENT_API_URL, ORACLE_API_URL } from "@/contracts";
 import { ConnectWallet } from "@/components/ConnectWallet";
 
-const AGENT_META: Record<number, { name: string; emoji: string }> = {
-  0: { name: "Research Agent",  emoji: "🔍" },
-  1: { name: "Code Reviewer",   emoji: "💻" },
-  2: { name: "Data Analyst",    emoji: "📊" },
-  3: { name: "Content Writer",  emoji: "✍️" },
+const AGENT_NAMES: Record<number, string> = {
+  0: "Research Agent", 1: "Code Reviewer", 2: "Data Analyst", 3: "Content Writer",
 };
 
 const STATUS_MAP: Record<number, string> = {
@@ -18,18 +15,21 @@ const STATUS_MAP: Record<number, string> = {
   3: "SUBMITTED", 4: "VERIFIED", 5: "PAID", 6: "REFUNDED",
 };
 
-const STATUS_PILL: Record<string, string> = {
-  CREATED:     "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  ACCEPTED:    "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  IN_PROGRESS: "bg-orange-500/10 text-orange-400 border-orange-500/20",
-  SUBMITTED:   "bg-violet-500/10 text-violet-400 border-violet-500/20",
-  VERIFIED:    "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
-  PAID:        "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  REFUNDED:    "bg-red-500/10 text-red-400 border-red-500/20",
+const STATUS_PILL_CLASS: Record<string, string> = {
+  CREATED:     "pill-blue",
+  ACCEPTED:    "pill-amber",
+  IN_PROGRESS: "pill-amber",
+  SUBMITTED:   "pill-violet",
+  VERIFIED:    "pill-cyan",
+  PAID:        "pill-active",
+  REFUNDED:    "pill-red",
 };
+
+type Filter = "ALL" | "ACTIVE" | "COMPLETED";
 
 export default function Dashboard() {
   const { address } = useAccount();
+  const [filter, setFilter] = useState<Filter>("ALL");
 
   const { data: taskCount, refetch: refetchCount } = useReadContract({
     address: ADDRESSES.TaskManager,
@@ -45,40 +45,76 @@ export default function Dashboard() {
   const count = Number(taskCount || 0);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-start justify-between animate-in">
-        <div className="space-y-2">
-          <h1 className="text-4xl font-display font-bold tracking-tight">
-            <span className="gradient-text">Dashboard</span>
-          </h1>
-          <p className="text-sm text-slate-500 leading-relaxed">Track tasks, agent progress & settlements.</p>
+        <div>
+          <div className="section-header">
+            <h1 className="text-lg font-semibold tracking-tight text-white">
+              Dashboard
+            </h1>
+          </div>
+          <p className="text-xs text-[#555] mt-1">
+            Task status · agent logs · settlement tracking
+          </p>
         </div>
         <ConnectWallet />
       </div>
 
-      {/* Quick stats */}
-      <div className="stat-grid">
+      {/* Stats bar */}
+      <div className="stat-grid animate-in stagger-1">
         <div className="stat">
-          <span className="stat-value gradient-text">{count}</span>
-          <span className="stat-label">Total Tasks</span>
+          <span className="stat-label">Tasks</span>
+          <span className="stat-value">{count}</span>
         </div>
         <div className="stat">
-          <span className="stat-value text-violet-400">●</span>
-          <span className="stat-label">Auto-refresh 3s</span>
+          <span className="stat-label">Status</span>
+          <span className="stat-value flex items-center gap-2">
+            <span className="live-dot" />
+            <span className="text-xs text-[#00ff88]">LIVE</span>
+          </span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Refresh</span>
+          <span className="stat-value text-xs">3s</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Wallet</span>
+          <span className="stat-value text-xs">
+            {address ? `${address.slice(0,6)}…${address.slice(-4)}` : "—"}
+          </span>
         </div>
       </div>
 
+      {/* Filter tabs */}
+      <div className="flex gap-1 animate-in stagger-2">
+        {(["ALL", "ACTIVE", "COMPLETED"] as Filter[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`tab ${filter === f ? "tab-active" : ""}`}
+          >
+            {f}
+          </button>
+        ))}
+        <div className="flex-1" />
+        <a href="/new-task" className="btn-primary btn-sm">
+          + New Task
+        </a>
+      </div>
+
+      {/* Task list */}
       {count === 0 ? (
-        <div className="card text-center py-20 animate-in">
-          <p className="text-slate-500 text-sm">No tasks yet.</p>
-          <a href="/new-task" className="text-violet-400 text-sm hover:underline mt-2 inline-block">
-            Create your first task →
+        <div className="card text-center py-16 animate-in">
+          <p className="text-[#555] text-xs">NO TASKS FOUND</p>
+          <a href="/new-task" className="text-[#00ff88] text-[11px] hover:underline mt-2 inline-block">
+            → Create first task
           </a>
         </div>
       ) : (
-        <div className="space-y-3">
-          {Array.from({ length: count }, (_, i) => (
-            <TaskRow key={i} taskId={i} userAddress={address} />
+        <div className="space-y-2">
+          {Array.from({ length: count }, (_, i) => count - 1 - i).map((id) => (
+            <TaskRow key={id} taskId={id} userAddress={address} filter={filter} />
           ))}
         </div>
       )}
@@ -89,14 +125,17 @@ export default function Dashboard() {
 function TaskRow({
   taskId,
   userAddress,
+  filter,
 }: {
   taskId: number;
   userAddress?: `0x${string}`;
+  filter: Filter;
 }) {
   const [agentStatus, setAgentStatus] = useState<any>(null);
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<any>(null);
   const [autoVerified, setAutoVerified] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   const { data: task, refetch } = useReadContract({
     address: ADDRESSES.TaskManager,
@@ -151,147 +190,205 @@ function TaskRow({
     }
   };
 
-  if (!task) return <div className="card animate-pulse h-20" />;
+  if (!task) return <div className="card animate-pulse h-16 opacity-20" />;
 
   const t = task as any;
   const statusNum = Number(t.status);
   const statusStr = STATUS_MAP[statusNum] || "UNKNOWN";
   const agentNum = Number(t.agentId);
-  const meta = AGENT_META[agentNum] || { name: `Agent #${agentNum}`, emoji: "🤖" };
+  const agentName = AGENT_NAMES[agentNum] || `Agent #${agentNum}`;
 
-  const progressFromStatus: Record<number, number> = {
-    0: 5, 1: 20, 2: 40, 3: 75, 4: 90, 5: 100, 6: 100,
+  // Filter logic
+  const isActive = statusNum <= 3;
+  const isCompleted = statusNum >= 4;
+  if (filter === "ACTIVE" && !isActive) return null;
+  if (filter === "COMPLETED" && !isCompleted) return null;
+
+  const progressMap: Record<number, number> = {
+    0: 5, 1: 20, 2: 40, 3: 70, 4: 90, 5: 100, 6: 100,
   };
-  const overallProgress = agentStatus?.progress
-    ? Math.max(agentStatus.progress, progressFromStatus[statusNum] || 0)
-    : progressFromStatus[statusNum] || 0;
+  const progress = agentStatus?.progress
+    ? Math.max(agentStatus.progress, progressMap[statusNum] || 0)
+    : progressMap[statusNum] || 0;
 
-  const barColor = statusNum === 5 ? "#00d47e" : statusNum === 6 ? "#ef4444" : "#7c3aed";
+  const barColor = statusNum === 5 ? "#00ff88" : statusNum === 6 ? "#ff3333" : "#ffbe0b";
 
   return (
-    <div className="card">
-      {/* Header row */}
-      <div className="flex items-center gap-3">
-        <div className="agent-avatar">{meta.emoji}</div>
+    <div
+      className={`card animate-in ${isActive ? "card-active" : ""}`}
+      style={{ animationDelay: `${taskId * 0.03}s` }}
+    >
+      {/* Compact header — always visible */}
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full text-left"
+      >
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] text-[#333] w-6">
+            {String(taskId).padStart(2, "0")}
+          </span>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-display font-semibold text-white">#{taskId}</span>
-            <span className={`pill ${STATUS_PILL[statusStr] || "pill-default"}`}>
-              {statusStr}
-            </span>
-            <span className="text-xs text-slate-500">{meta.name}</span>
-            {statusNum <= 3 && (
-              <span className="text-[10px] text-violet-400 animate-pulse">● live</span>
-            )}
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5 truncate max-w-lg">{t.taskURI}</p>
+          <span className={`pill ${STATUS_PILL_CLASS[statusStr] || "pill-default"}`}>
+            {statusStr}
+          </span>
+
+          <span className="text-xs text-[#888] flex-1 truncate">
+            {agentName}
+            <span className="text-[#333] mx-1.5">·</span>
+            <span className="text-[#555]">{t.taskURI?.slice(0, 60) || "—"}</span>
+          </span>
+
+          <span className="text-xs text-[#e8e8e8]">
+            {formatEther(t.price)} <span className="text-[#333]">SURGE</span>
+          </span>
+
+          {isActive && <span className="live-dot" />}
+
+          <span className="text-[#333] text-xs">
+            {expanded ? "▾" : "▸"}
+          </span>
         </div>
 
-        <div className="text-right shrink-0">
-          <div className="text-sm font-semibold text-white">{formatEther(t.price)} SURGE</div>
-          <div className="text-[10px] text-slate-600 font-mono">
-            {t.user?.slice(0, 6)}…{t.user?.slice(-4)}
-          </div>
-        </div>
-      </div>
-
-      {/* Progress bar */}
-      <div className="mt-3">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[10px] text-slate-600 uppercase tracking-wider">Progress</span>
-          <span className="text-[10px] text-slate-600">{overallProgress}%</span>
-        </div>
-        <div className="w-full bg-white/[0.04] rounded-full h-1.5">
+        {/* Progress */}
+        <div className="progress-track mt-2">
           <div
-            className="h-1.5 rounded-full transition-all duration-500"
-            style={{ width: `${overallProgress}%`, backgroundColor: barColor }}
+            className="progress-fill"
+            style={{ width: `${progress}%`, background: barColor }}
           />
         </div>
-      </div>
+      </button>
 
-      {/* Agent logs */}
-      {agentStatus && agentStatus.logs?.length > 0 && (
-        <div className="mt-3 p-3 bg-black/30 rounded-xl border border-white/[0.06]">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] text-slate-600 uppercase tracking-wider">Agent Logs</span>
-            <span className="text-[10px] text-violet-400">{agentStatus.status}</span>
+      {/* Expanded details */}
+      {expanded && (
+        <div className="mt-4 pt-3 border-t border-[#1a1a1a] space-y-3" style={{ animation: "fadeUp 0.2s ease-out" }}>
+          {/* Data rows */}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+            <div className="flex justify-between text-[10px] py-0.5">
+              <span className="text-[#333]">TASK ID</span>
+              <span className="text-[#888]">#{taskId}</span>
+            </div>
+            <div className="flex justify-between text-[10px] py-0.5">
+              <span className="text-[#333]">AGENT</span>
+              <span className="text-[#888]">{agentName}</span>
+            </div>
+            <div className="flex justify-between text-[10px] py-0.5">
+              <span className="text-[#333]">PRICE</span>
+              <span className="text-[#888]">{formatEther(t.price)} SURGE</span>
+            </div>
+            <div className="flex justify-between text-[10px] py-0.5">
+              <span className="text-[#333]">USER</span>
+              <span className="text-[#888]">{t.user?.slice(0,6)}…{t.user?.slice(-4)}</span>
+            </div>
+            <div className="flex justify-between text-[10px] py-0.5">
+              <span className="text-[#333]">PROGRESS</span>
+              <span className="text-[#888]">{progress}%</span>
+            </div>
+            <div className="flex justify-between text-[10px] py-0.5">
+              <span className="text-[#333]">STATUS</span>
+              <span className={statusNum <= 3 ? "text-[#ffbe0b]" : statusNum === 5 ? "text-[#00ff88]" : "text-[#888]"}>
+                {statusStr}
+              </span>
+            </div>
           </div>
-          <div className="space-y-0.5 font-mono">
-            {agentStatus.logs.slice(-5).map((log: string, i: number) => (
-              <p key={i} className="text-[10px] text-slate-600">→ {log}</p>
-            ))}
-          </div>
-        </div>
-      )}
 
-      {/* Proof */}
-      {t.proofURI && (
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-[10px] text-slate-600">📄 Proof:</span>
-          <a href={t.proofURI} target="_blank" className="text-[10px] text-violet-400 hover:underline truncate">
-            {t.proofURI}
-          </a>
-        </div>
-      )}
-
-      {/* Verification result */}
-      {verifyResult && !verifyResult.error && (
-        <div className={`callout mt-3 ${verifyResult.verdict === "pass" ? "callout-success" : "callout-danger"}`}>
-          <div className="flex items-center gap-2">
-            <span className="text-sm">{verifyResult.verdict === "pass" ? "✅" : "❌"}</span>
-            <span className="text-xs font-medium text-white">
-              Oracle: {verifyResult.verdict?.toUpperCase()}
-            </span>
-            <span className="text-[10px] text-slate-500">score: {verifyResult.score}/100</span>
-          </div>
-          <p className="text-[10px] text-slate-400 mt-1">{verifyResult.reason}</p>
-          {verifyResult.tx_hash && (
-            <p className="text-[10px] text-slate-600 mt-1 font-mono">Tx: {verifyResult.tx_hash.slice(0, 20)}…</p>
+          {/* Prompt */}
+          {t.taskURI && (
+            <div>
+              <span className="text-[9px] text-[#333] uppercase tracking-[0.15em] block mb-1">Prompt</span>
+              <p className="text-[11px] text-[#888] leading-relaxed bg-[#080808] p-2 border border-[#1a1a1a]">
+                {t.taskURI}
+              </p>
+            </div>
           )}
-        </div>
-      )}
 
-      {/* On-chain verdict */}
-      {statusNum >= 4 && !verifyResult && (
-        <div className="callout callout-info mt-3">
-          <p className="text-xs text-slate-300">
-            Verdict: {t.verdictPass ? "✅ PASS" : "❌ FAIL"}
-          </p>
-          {t.verdictReason && <p className="text-[10px] text-slate-500 mt-1">{t.verdictReason}</p>}
-        </div>
-      )}
+          {/* Agent logs */}
+          {agentStatus?.logs?.length > 0 && (
+            <div>
+              <span className="text-[9px] text-[#333] uppercase tracking-[0.15em] block mb-1">
+                Agent Log
+                <span className="text-[#00ff88] ml-2 normal-case">{agentStatus.status}</span>
+              </span>
+              <div className="bg-[#080808] border border-[#1a1a1a] p-2 space-y-0.5 max-h-32 overflow-y-auto">
+                {agentStatus.logs.slice(-8).map((log: string, i: number) => (
+                  <p key={i} className="text-[10px] text-[#555]">
+                    <span className="text-[#333] mr-1">→</span>{log}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
 
-      {/* Payment / Refund banners */}
-      {statusNum === 5 && (
-        <div className="callout callout-success mt-3">
-          <p className="text-xs font-medium">
-            💰 Payment released — funds distributed to agent, dev pool, protocol & validator.
-          </p>
-        </div>
-      )}
-      {statusNum === 6 && (
-        <div className="callout callout-danger mt-3">
-          <p className="text-xs font-medium">🔄 Refunded — funds returned to user.</p>
-        </div>
-      )}
+          {/* Proof */}
+          {t.proofURI && (
+            <div className="flex items-center gap-2 text-[10px]">
+              <span className="text-[#333]">PROOF:</span>
+              <a href={t.proofURI} target="_blank" className="text-[#00ff88] hover:underline truncate">
+                {t.proofURI}
+              </a>
+            </div>
+          )}
 
-      {/* Actions */}
-      <div className="mt-3 flex gap-2">
-        {statusNum === 3 && !autoVerified && (
-          <button onClick={triggerVerification} disabled={verifying} className="btn-sm btn-primary">
-            {verifying ? "⏳ Verifying…" : "🔍 Verify"}
-          </button>
-        )}
-        {verifying && (
-          <span className="text-[10px] text-violet-400 animate-pulse flex items-center">
-            ⏳ Oracle verifying…
-          </span>
-        )}
-        <button onClick={() => refetch()} className="btn-sm btn-secondary">
-          🔄 Refresh
-        </button>
-      </div>
+          {/* Verification result */}
+          {verifyResult && !verifyResult.error && (
+            <div className={`callout ${verifyResult.verdict === "pass" ? "callout-success" : "callout-danger"}`}>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-medium">
+                  ORACLE: {verifyResult.verdict?.toUpperCase()}
+                </span>
+                <span className="text-[10px] text-[#555]">score: {verifyResult.score}/100</span>
+              </div>
+              <p className="text-[10px] text-[#555] mt-1">{verifyResult.reason}</p>
+              {verifyResult.tx_hash && (
+                <p className="text-[9px] text-[#333] mt-1">tx: {verifyResult.tx_hash.slice(0, 24)}…</p>
+              )}
+            </div>
+          )}
+
+          {/* On-chain verdict */}
+          {statusNum >= 4 && !verifyResult && (
+            <div className="callout callout-info">
+              <span className="text-[11px]">
+                Verdict: {t.verdictPass ? "PASS" : "FAIL"}
+              </span>
+              {t.verdictReason && (
+                <p className="text-[10px] text-[#555] mt-0.5">{t.verdictReason}</p>
+              )}
+            </div>
+          )}
+
+          {/* Settlement banners */}
+          {statusNum === 5 && (
+            <div className="callout callout-success">
+              <span className="text-[11px]">
+                SETTLED — Funds distributed to agent, dev pool, protocol & validator
+              </span>
+            </div>
+          )}
+          {statusNum === 6 && (
+            <div className="callout callout-danger">
+              <span className="text-[11px]">REFUNDED — Funds returned to user</span>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-2 pt-1">
+            {statusNum === 3 && !autoVerified && (
+              <button onClick={triggerVerification} disabled={verifying} className="btn-primary btn-sm">
+                {verifying ? "VERIFYING…" : "VERIFY"}
+              </button>
+            )}
+            {verifying && (
+              <span className="text-[10px] text-[#ffbe0b] animate-pulse flex items-center gap-1">
+                <span className="live-dot" style={{ background: "#ffbe0b" }} />
+                Oracle processing…
+              </span>
+            )}
+            <button onClick={() => refetch()} className="btn-secondary btn-sm">
+              REFRESH
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

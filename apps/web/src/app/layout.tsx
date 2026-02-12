@@ -19,14 +19,14 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="font-body antialiased">
+      <body className="font-mono antialiased">
         <Providers>
           <Nav />
-          <main className="max-w-7xl mx-auto px-6 py-10">{children}</main>
+          <main className="max-w-6xl mx-auto px-6 py-8">{children}</main>
         </Providers>
       </body>
     </html>
@@ -35,37 +35,33 @@ export default function RootLayout({
 
 function Nav() {
   return (
-    <nav className="border-b border-white/[0.06] bg-[#050507]/80 backdrop-blur-xl sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        <a href="/" className="flex items-center gap-3 group">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-violet-500/20 group-hover:shadow-violet-500/40 transition-shadow">
-            L
-          </div>
-          <span className="font-display text-lg font-bold tracking-tight text-white">
-            Ledger
+    <nav className="border-b border-[#1a1a1a] bg-black/90 backdrop-blur-sm sticky top-0 z-50">
+      <div className="max-w-6xl mx-auto px-6 h-12 flex items-center justify-between">
+        <a href="/" className="flex items-center gap-2.5 group">
+          <span className="text-[#00ff88] text-xs font-semibold tracking-wider">▲</span>
+          <span className="text-sm font-semibold tracking-tight text-white">
+            LEDGER
           </span>
-          <span className="text-[10px] font-mono text-violet-400/60 bg-violet-500/10 px-1.5 py-0.5 rounded-md border border-violet-500/10">
-            v1
-          </span>
+          <span className="text-[9px] text-[#333] ml-0.5">v1.0</span>
         </a>
-        <div className="flex items-center gap-1">
-          <NavLink href="/"          label="Agents"    icon="◆" />
-          <NavLink href="/new-task"  label="New Task"  icon="+" />
-          <NavLink href="/dashboard" label="Dashboard" icon="◎" />
-          <NavLink href="/dev"       label="Developer" icon="⌘" />
+
+        <div className="flex items-center gap-0.5">
+          <NavLink href="/" label="AGENTS" />
+          <NavLink href="/new-task" label="NEW TASK" />
+          <NavLink href="/dashboard" label="DASHBOARD" />
+          <NavLink href="/dev" label="DEV" />
         </div>
       </div>
     </nav>
   );
 }
 
-function NavLink({ href, label, icon }: { href: string; label: string; icon: string }) {
+function NavLink({ href, label }: { href: string; label: string }) {
   return (
     <a
       href={href}
-      className="text-xs font-display font-medium tracking-wide text-slate-500 hover:text-white px-3.5 py-2 rounded-lg hover:bg-white/[0.04] border border-transparent hover:border-white/[0.06] transition-all"
+      className="text-[11px] font-medium tracking-[0.08em] text-[#555] hover:text-[#e8e8e8] px-3 py-1.5 transition-colors"
     >
-      <span className="mr-1.5 opacity-40">{icon}</span>
       {label}
     </a>
   );
